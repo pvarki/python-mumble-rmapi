@@ -7,6 +7,18 @@ import os
 import threading
 from pathlib import Path
 
+from ..identity import SLOT_SEPARATOR
+from ..tickets import is_web_slot
+
+# The "<callsign>---<slot>" names outside web- that one callsign may hold: ODVoice takes one per ATAK install.
+# Murmur gives every name a session of its own, so without a limit one certificate could fill the server.
+# Browsers have their own nine web- slots (tickets.py) and the bare callsign is one name more.
+PHONE_SLOTS = 4
+
+
+class SlotsFull(Exception):
+    """The callsign already holds all its phone slots"""
+
 
 class UserIds:
     """Assigns each name a positive id once and remembers it on disk.
@@ -39,12 +51,20 @@ class UserIds:
         tmp.write_text(json.dumps(by_name, indent=1, sort_keys=True), encoding="utf-8")
         os.replace(tmp, self._path)
 
+    def _phone_slots(self, callsign: str) -> int:
+        slots = (n.partition(SLOT_SEPARATOR) for n in self._by_name)
+        return sum(1 for c, _, slot in slots if c == callsign and slot and not is_web_slot(slot))
+
     def get_or_assign(self, name: str) -> int:
-        """The name's id, assigning the next free one the first time. The id is handed out only once saved, so a
-        failed save cannot give it to another name after a restart."""
+        """The name's id, assigning the next free one the first time; raises SlotsFull for a phone slot over
+        PHONE_SLOTS. The id is handed out only once saved, so a failed save cannot give it to another name after a
+        restart."""
         with self._lock:
             user_id = self._by_name.get(name)
             if user_id is None:
+                callsign, _, slot = name.partition(SLOT_SEPARATOR)
+                if slot and not is_web_slot(slot) and self._phone_slots(callsign) >= PHONE_SLOTS:
+                    raise SlotsFull(f"{callsign} already has its {PHONE_SLOTS} phone slots")
                 user_id = max(self._by_id, default=0) + 1
                 self._save({**self._by_name, name: user_id})
                 self._by_name[name] = user_id

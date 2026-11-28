@@ -12,7 +12,7 @@ from ..identity import CertVerifier, Identity, IdentityError, Username, bind, pa
 from ..tickets import AUDIT, is_web_slot, verify
 from .ocsp import OcspUnavailable
 from .policy import Policy
-from .userids import UserIds
+from .userids import SlotsFull, UserIds
 
 LOGGER = logging.getLogger(__name__)
 
@@ -130,7 +130,11 @@ class Authenticator:
         if refusal is not None:
             LOGGER.log(AUDIT, "Refused %r: %s", name[:MAX_NAME_LENGTH], refusal.reason)
             return TRY_LATER if refusal.transient else REJECT
-        user_id = self._ids.get_or_assign(name)
+        try:
+            user_id = self._ids.get_or_assign(name)
+        except SlotsFull as exc:
+            LOGGER.log(AUDIT, "Refused %r: %s", name, exc)
+            return REJECT
         LOGGER.info("Accepted %r as user %d", name, user_id)
         return user_id
 

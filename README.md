@@ -9,7 +9,10 @@ One image, three parts:
 - **`murmur-agent`** runs as a sidecar next to Murmur and talks to it over Ice on localhost. It:
   - authenticates every connection by its TAK client certificate. The chain must lead to the platform CA,
     the certificate must not be revoked (rmapi OCSP), and the callsign in the Mumble username must equal
-    the certificate CN.
+    the certificate CN. Murmur gives each username a session of its own, so a callsign gets at most four
+    phone slots `<callsign>---<slot>` (ODVoice takes one per ATAK install) beside its bare name and its nine
+    browser slots. A fifth is refused for the rest of the deployment, as a slot keeps its user id; a person
+    who needs more devices gets a new callsign.
   - refuses and disconnects callsigns that are revoked or have voice turned off in mumblermapi
   - keeps the channel tree in place:
     - `Units/` from mumblermapi. Each net is open, invite-only (its members and those of invite-only nets
