@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from mumblermapi.authenticator import MAX_NAME_LENGTH, REJECT, TRY_LATER, UNKNOWN, Authenticator, Refusal
+from mumblermapi.agent.authenticator import MAX_NAME_LENGTH, REJECT, TRY_LATER, UNKNOWN, Authenticator, Refusal
+from mumblermapi.agent.ocsp import OcspUnavailable
+from mumblermapi.agent.policy import Policy
+from mumblermapi.agent.userids import PHONE_SLOTS, UserIds
 from mumblermapi.identity import CertVerifier, Identity
-from mumblermapi.ocsp import OcspUnavailable
-from mumblermapi.policy import Policy
-from mumblermapi.userids import UserIds
 
 from .conftest import NOW, Pki, issue
 
@@ -48,6 +48,17 @@ def test_accepts_matching_certificate(pki: Pki, tmp_path: Path) -> None:
     assert auth.authenticate("ALPHA_1---vs1", [pki.alpha.der]) == first
     assert auth.name_to_id("ALPHA_1---vs2") == second
     assert auth.id_to_name(first) == "ALPHA_1---vs1"
+
+
+def test_rejects_a_phone_slot_over_the_limit(pki: Pki, tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """One certificate cannot take a new name, and a place on the server, for every slot it makes up"""
+    auth = _auth(pki, tmp_path)
+    for n in range(PHONE_SLOTS):
+        assert auth.authenticate(f"ALPHA_1---vs{n}", [pki.alpha.der]) > 0
+    with caplog.at_level(logging.DEBUG):
+        assert auth.authenticate("ALPHA_1---vs-new", [pki.alpha.der]) == REJECT
+    assert caplog.records[-1].getMessage().endswith(f"ALPHA_1 already has its {PHONE_SLOTS} phone slots")
+    assert auth.authenticate("ALPHA_1---vs0", [pki.alpha.der]) > 0
 
 
 @pytest.mark.parametrize(
