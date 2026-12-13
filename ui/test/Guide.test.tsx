@@ -31,6 +31,9 @@ function setup({ voice = true, admin = false, meta = {} as Meta } = {}) {
 }
 
 const dialog = () => screen.queryByRole("dialog", { name: "Voice guide" });
+// The step count is the progress bar's, for screen readers
+const step = () =>
+  screen.getByRole("progressbar").getAttribute("aria-valuetext");
 
 // Radix Select calls these, which jsdom lacks
 beforeAll(() => {
@@ -45,10 +48,8 @@ describe("the voice guide", () => {
     expect(dialog()).toBeNull();
 
     await user.click(help());
-    expect(screen.getByText("Step 1 / 4")).toBeTruthy();
-    expect(
-      screen.getByRole("heading", { name: "Talk in voice nets" }),
-    ).toBeTruthy();
+    expect(step()).toBe("Step 1 / 3");
+    expect(screen.getByRole("heading", { name: "Join a net" })).toBeTruthy();
     expect(dialog()?.getAttribute("aria-describedby")).toBeTruthy();
     expect(document.activeElement).toBe(button("Next"));
     expect(button("Back").getAttribute("aria-disabled")).toBe("true");
@@ -59,29 +60,29 @@ describe("the voice guide", () => {
     await user.click(help());
 
     await user.keyboard("{Enter}");
-    expect(screen.getByRole("heading", { name: "Join a net" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Hold to talk" })).toBeTruthy();
     expect(document.activeElement).toBe(button("Next"));
 
     await user.click(button("Back"));
-    expect(screen.getByText("Step 1 / 4")).toBeTruthy();
+    expect(step()).toBe("Step 1 / 3");
     expect(document.activeElement).toBe(button("Back"));
     // Back does nothing on the first step
     await user.keyboard("{Enter}");
-    expect(screen.getByText("Step 1 / 4")).toBeTruthy();
+    expect(step()).toBe("Step 1 / 3");
   });
 
   it("closes on Finish, focusing the help button, and starts over when opened again", async () => {
     const { user, help, button } = setup();
     await user.click(help());
-    for (let i = 0; i < 3; i++) await user.click(button("Next"));
-    expect(screen.getByText("Step 4 / 4")).toBeTruthy();
+    for (let i = 0; i < 2; i++) await user.click(button("Next"));
+    expect(step()).toBe("Step 3 / 3");
 
     await user.click(button("Finish"));
     expect(dialog()).toBeNull();
     expect(document.activeElement).toBe(help());
 
     await user.click(help());
-    expect(screen.getByText("Step 1 / 4")).toBeTruthy();
+    expect(step()).toBe("Step 1 / 3");
   });
 
   it("closes with Esc or the close button", async () => {
@@ -99,15 +100,26 @@ describe("the voice guide", () => {
   it("adds managing the nets for admins", async () => {
     const { user, help } = setup({ admin: true });
     await user.click(help());
-    expect(screen.getByText("Step 1 / 6")).toBeTruthy();
+    expect(step()).toBe("Step 1 / 4");
   });
 
-  it("has only the admin steps for an admin with voice off, and nothing for others", async () => {
+  it("shows a picture on every step", async () => {
+    const { user, help, button } = setup({ admin: true });
+    await user.click(help());
+    for (let i = 1; i <= 4; i++) {
+      expect(screen.getByRole("img").getAttribute("src")).toMatch(
+        /^\/ui\/mumble\/guide\/[a-z-]+(\.en)?\.webp$/,
+      );
+      if (i < 4) await user.click(button("Next"));
+    }
+  });
+
+  it("has only the admin step for an admin with voice off, and nothing for others", async () => {
     const { user, help } = setup({ voice: false, admin: true });
     await user.click(help());
-    expect(screen.getByText("Step 1 / 2")).toBeTruthy();
+    expect(step()).toBe("Step 1 / 1");
     expect(
-      screen.getByRole("heading", { name: "Build the unit nets" }),
+      screen.getByRole("heading", { name: "Build your nets" }),
     ).toBeTruthy();
   });
 
@@ -126,8 +138,7 @@ describe("where you talk", () => {
     await user.click(help());
     expect(platform().textContent).toBe("In this browser");
     await user.click(button("Next"));
-    await user.click(button("Next"));
-    expect(screen.getByRole("heading", { name: "Push to talk" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Hold to talk" })).toBeTruthy();
     const picture = screen.getByRole("img", {
       name: /^The talk panel in the browser/,
     });
@@ -147,10 +158,9 @@ describe("where you talk", () => {
     await user.click(
       screen.getByRole("option", { name: "Android phone: ATAK" }),
     );
-    expect(screen.getByText("Step 1 / 4")).toBeTruthy();
-    await user.click(button("Next"));
+    expect(step()).toBe("Step 1 / 3");
     expect(
-      screen.getByRole("heading", { name: "Load OpenDefence Voice in ATAK" }),
+      screen.getByRole("heading", { name: "Turn on Voice in ATAK" }),
     ).toBeTruthy();
     expect(
       screen.getByRole("img", { name: /^ATAK's plugin list/ }),
@@ -191,7 +201,7 @@ describe("on the first visit", () => {
     const first = setup({ meta: meta() });
     expect(dialog()).not.toBeNull();
     expect(document.activeElement).toBe(first.button("Next"));
-    for (let i = 0; i < 3; i++) await first.user.click(first.button("Next"));
+    for (let i = 0; i < 2; i++) await first.user.click(first.button("Next"));
     await first.user.click(first.button("Finish"));
     first.view.unmount();
 
@@ -211,12 +221,12 @@ describe("on the first visit", () => {
 
   it("opens again with the admin steps once the person is an admin", async () => {
     const first = setup({ meta: meta() });
-    for (let i = 0; i < 3; i++) await first.user.click(first.button("Next"));
+    for (let i = 0; i < 2; i++) await first.user.click(first.button("Next"));
     await first.user.click(first.button("Finish"));
     first.view.unmount();
 
     setup({ meta: meta(), admin: true });
-    expect(screen.getByText("Step 1 / 6")).toBeTruthy();
+    expect(step()).toBe("Step 1 / 4");
   });
 
   it("offers on the first step to stop guides opening by themselves, then closes", async () => {
@@ -265,13 +275,13 @@ describe("while rmui waits for rmapi's data", () => {
   it("opens for an admin who saw only the talk steps before", async () => {
     localStorage.setItem(
       "mumble.guide.ALPHA",
-      JSON.stringify(["intro", "join", "talk", "nets"]),
+      JSON.stringify(["join", "talk", "nets"]),
     );
     const view = await visit();
     view.rerender(
       <MumbleApp data={{ voice: true, admin: true, nets: [] }} meta={meta} />,
     );
-    expect(screen.getByText("Step 1 / 6")).toBeTruthy();
+    expect(step()).toBe("Step 1 / 4");
   });
 });
 
@@ -280,30 +290,24 @@ describe("guideSteps", () => {
 
   it("shows talking to everyone with voice, and managing nets to admins after it", () => {
     expect(ids(guideSteps({ voice: true, admin: false }))).toEqual([
-      "intro",
       "join",
       "talk",
       "nets",
     ]);
     expect(ids(guideSteps({ voice: true, admin: true }))).toEqual([
-      "intro",
       "join",
       "talk",
       "nets",
       "units",
-      "fixed",
     ]);
   });
-  it("puts ATAK's own steps between the intro and the nets", () => {
+  it("gives ATAK its own steps, nets included", () => {
     expect(
       ids(guideSteps({ voice: true, admin: false, platform: "android" })),
-    ).toEqual(["intro", "plugin", "ptt", "nets"]);
+    ).toEqual(["plugin", "ptt", "netsAtak"]);
   });
   it("leaves talking out where voice is off", () => {
-    expect(ids(guideSteps({ voice: false, admin: true }))).toEqual([
-      "units",
-      "fixed",
-    ]);
+    expect(ids(guideSteps({ voice: false, admin: true }))).toEqual(["units"]);
     expect(guideSteps({ voice: false, admin: false })).toEqual([]);
   });
 });
@@ -314,14 +318,7 @@ describe("finishedSteps", () => {
   it("remembers the steps per callsign, adding to what was seen before", () => {
     saveFinished("ALPHA", USER);
     saveFinished("ALPHA", guideSteps({ voice: false, admin: true }));
-    expect(finishedSteps("ALPHA")).toEqual([
-      "intro",
-      "join",
-      "talk",
-      "nets",
-      "units",
-      "fixed",
-    ]);
+    expect(finishedSteps("ALPHA")).toEqual(["join", "talk", "nets", "units"]);
     expect(finishedSteps("BRAVO")).toEqual([]);
   });
   it("ignores what is not JSON", () => {

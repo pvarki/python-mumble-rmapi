@@ -94,7 +94,10 @@ export function OnboardingHandler({
             type="button"
             variant="muted"
             size="sm"
-            className="w-full justify-start text-xs font-normal"
+            // Wraps on a narrow phone, where the Finnish line is wider than the dialog. rmui's CSS has no
+            // whitespace-normal.
+            className="h-auto w-full justify-start py-2 text-left text-xs font-normal"
+            style={{ whiteSpace: "normal" }}
             onClick={() => {
               onDisableGuides();
               setOpen(false);
