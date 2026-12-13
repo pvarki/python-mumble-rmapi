@@ -77,13 +77,8 @@ export function FeatureGuide({
           next.current?.focus();
         }}
       >
-        <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1 space-y-2">
-            <DialogTitle>{title}</DialogTitle>
-            <p className="text-xs text-muted-foreground">
-              {t("guide.step", { n: at + 1, count: steps.length })}
-            </p>
-          </div>
+        <div className="flex items-center gap-2">
+          <DialogTitle className="min-w-0 flex-1">{title}</DialogTitle>
           <DialogClose asChild>
             <Button
               type="button"
@@ -97,26 +92,33 @@ export function FeatureGuide({
           </DialogClose>
         </div>
         {header}
-        <h3 className="font-semibold">{t(step.title)}</h3>
-        {step.image && (
-          // Opens the picture full size in a new tab
-          <a
-            href={GUIDE_FILES + t(step.image.file)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block"
-          >
-            <img
-              src={GUIDE_FILES + t(step.image.file)}
-              alt={t(step.image.alt)}
-              className="aspect-video w-full rounded-lg border bg-muted object-contain"
-            />
-          </a>
-        )}
-        <DialogDescription className="leading-relaxed">
-          {t(step.description)}
-        </DialogDescription>
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+        {/* Opens the picture full size in a new tab. The height cap is rmui's own guide pictures' class. */}
+        <a
+          href={GUIDE_FILES + t(step.image.file)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block"
+        >
+          <img
+            src={GUIDE_FILES + t(step.image.file)}
+            alt={t(step.image.alt)}
+            className="max-h-[min(42vh,380px)] w-full rounded-lg border bg-muted object-contain"
+          />
+        </a>
+        <div className="space-y-1">
+          <h3 className="font-semibold">{t(step.title)}</h3>
+          <DialogDescription className="leading-relaxed">
+            {t(step.description)}
+          </DialogDescription>
+        </div>
+        <div
+          role="progressbar"
+          aria-valuemin={1}
+          aria-valuemax={steps.length}
+          aria-valuenow={at + 1}
+          aria-valuetext={t("guide.step", { n: at + 1, count: steps.length })}
+          className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+        >
           <div
             className="h-full bg-primary transition-all"
             style={{ width: `${((at + 1) / steps.length) * 100}%` }}
