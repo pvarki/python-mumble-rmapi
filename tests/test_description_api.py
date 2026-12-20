@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
+from mumblermapi.app import create_app
+from mumblermapi.config import Settings
+from mumblermapi.store import DatabaseSettings
+
 
 def test_descriptions(client: TestClient) -> None:
     """Descriptions need no identity"""
@@ -32,3 +36,12 @@ def test_v2_descriptions_link_the_voice_guide(client: TestClient) -> None:
         assert client.get(f"/api/v2/description/{language}").json()["docs"] == guide.format(language)
     assert client.get("/api/v2/description/de").json()["docs"] == guide.format("en")
     assert client.get("/api/v2/admin/description/en").json()["docs"] == guide.format("en")
+
+
+def test_v2_descriptions_follow_the_docs_base_url(database: DatabaseSettings) -> None:
+    """A deployment with its own copy of the docs links to it, with or without a slash at the end"""
+    for base in ("https://docs.island.example", "https://docs.island.example/"):
+        client = TestClient(create_app(Settings(database=database, docs_base_url=base)))
+        guide = "https://docs.island.example/sv/guides/voice-guide"
+        assert client.get("/api/v2/description/sv").json()["docs"] == guide
+        assert client.get("/api/v2/admin/description/sv").json()["docs"] == guide

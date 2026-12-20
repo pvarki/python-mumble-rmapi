@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     # What the health check asks (health.py); an empty URL is not checked
     proxy_ready_url: str = "http://127.0.0.1:4191/ready"  # this pod's Linkerd proxy
     gateway_ready_url: str = "http://voice-gateway.app-mumble.svc.cluster.local:8080/readyz"
+    # The start of the guide link rmui shows; a deployment that cannot reach the public site names its own copy
+    docs_base_url: str = "https://docs.opendefence.fi"
 
     model_config = SettingsConfigDict(env_prefix="MUMBLERMAPI_")
 

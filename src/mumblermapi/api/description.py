@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from libpvarki.schemas.product import ProductDescription
 
 from ..config import SHORTNAME, UI_PATH
@@ -35,7 +35,7 @@ def description(language: str) -> ProductDescription:
     )
 
 
-def _extended(language: str, texts: dict[str, str]) -> ProductDescriptionExtended:
+def _extended(request: Request, language: str, texts: dict[str, str]) -> ProductDescriptionExtended:
     language = language if language in texts else "en"
     return ProductDescriptionExtended(
         shortname=SHORTNAME,
@@ -43,18 +43,18 @@ def _extended(language: str, texts: dict[str, str]) -> ProductDescriptionExtende
         icon=f"{UI_PATH[1:]}/voicelogo.svg",
         description=texts[language],
         language=language,
-        docs=f"https://docs.opendefence.fi/{language}/guides/voice-guide",
+        docs=f"{request.app.state.settings.docs_base_url.rstrip('/')}/{language}/guides/voice-guide",
         component=ProductComponent(type="component", ref=f"{UI_PATH}/remoteEntry.js"),
     )
 
 
 @router_v2.get("/{language}")
-def description_v2(language: str) -> ProductDescriptionExtended:
+def description_v2(request: Request, language: str) -> ProductDescriptionExtended:
     """The product tile and its UI remote"""
-    return _extended(language, DESCRIPTIONS)
+    return _extended(request, language, DESCRIPTIONS)
 
 
 @router_v2_admin.get("/{language}")
-def admin_description(language: str) -> ProductDescriptionExtended:
+def admin_description(request: Request, language: str) -> ProductDescriptionExtended:
     """The admin tools entry; it opens the same remote, which shows admins more"""
-    return _extended(language, ADMIN_DESCRIPTIONS)
+    return _extended(request, language, ADMIN_DESCRIPTIONS)
