@@ -1,6 +1,6 @@
 [project]
 name = "mumblermapi"
-version = "1.2.0+261220"
+version = "1.3.0+261222"
 description = "Murmur (Mumble server) integration for the OpenDefence platform"
 license = { text = "GPL-2.0-only" }
 readme = "README.md"
