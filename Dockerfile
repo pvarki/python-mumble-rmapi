@@ -34,7 +34,6 @@ RUN uv sync --frozen --no-dev --no-editable
 FROM --platform=$BUILDPLATFORM node:22.23.3-bookworm-slim AS ui
 WORKDIR /ui
 COPY ui/package.json ui/pnpm-lock.yaml ui/pnpm-workspace.yaml ./
-COPY ui/patches/ ./patches/
 RUN corepack enable && pnpm install --frozen-lockfile
 COPY ui ./
 # index.html is the development harness; rmui loads remoteEntry.js
