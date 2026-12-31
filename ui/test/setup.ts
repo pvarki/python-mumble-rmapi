@@ -5,9 +5,7 @@ import { afterEach, vi } from "vitest";
 
 import { addTranslations } from "../src/i18n";
 
-await i18next
-  .use(initReactI18next)
-  .init({ lng: "en", resources: {}, showSupportNotice: false });
+await i18next.use(initReactI18next).init({ lng: "en", resources: {} });
 await addTranslations(i18next);
 
 // Between user events Testing Library lets the clock run only where it finds Jest's fake timers

@@ -964,7 +964,7 @@ wheels = [
 
 [[package]]
 name = "mumblermapi"
-version = "1.2.0+261220"
+version = "1.2.1+261227"
 source = { editable = "." }
 dependencies = [
     { name = "aiohttp" },

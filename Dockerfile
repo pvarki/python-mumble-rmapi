@@ -33,7 +33,7 @@ RUN uv sync --frozen --no-dev --no-editable
 # Static files, the same for every platform: built natively, so cross builds never emulate esbuild
 FROM --platform=$BUILDPLATFORM node:22.23.3-bookworm-slim AS ui
 WORKDIR /ui
-COPY ui/package.json ui/pnpm-lock.yaml ./
+COPY ui/package.json ui/pnpm-lock.yaml ui/pnpm-workspace.yaml ./
 RUN corepack enable && pnpm install --frozen-lockfile
 COPY ui ./
 # index.html is the development harness; rmui loads remoteEntry.js
